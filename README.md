@@ -1,16 +1,31 @@
-# Rewarble Bulk Code Redemption Web App
+# Rewarble Management Web App
 
-A Next.js web application for bulk redeeming Rewarble voucher codes via CSV upload. Built for Azure App Service deployment.
+A comprehensive Next.js web application for managing Rewarble vouchers, balance, and payouts. Built for Azure App Service deployment.
 
 ## Features
 
+### 💰 Redeem Tab
 - 📤 **CSV Upload**: Upload a CSV file containing Rewarble voucher codes
 - 🔄 **Bulk Processing**: Automatically process multiple codes with real-time progress tracking
 - 📊 **Results Dashboard**: View detailed results with success/failure statistics
 - 💾 **Export Results**: Download redemption results as CSV for record-keeping
-- 🔒 **Secure**: API keys stored server-side, never exposed to the browser
+
+### 💳 Balance Tab
+- 📈 **Account Balance**: View your current Rewarble balance in real-time
+- 🔄 **Auto-Refresh**: Automatically updates balance information
+- 📊 **Balance Insights**: See currency and account details
+
+### 💸 Payout Tab
+- 🏦 **Bank Transfers**: Send money to bank accounts, PayPal, and more
+- 💱 **Fee Calculation**: Real-time fee preview before confirming payout
+- 🎯 **Dynamic Fields**: Flexible recipient detail entry (IBAN, BIC, account ID, etc.)
+- ✅ **Validation**: Built-in min/max amount validation per product
+
+### 🔒 Security & More
+- **Secure**: API keys stored server-side, never exposed to the browser
 - 🧪 **Test Mode**: Built-in test mode for safe development and testing
 - 🌓 **Dark Mode**: Automatic dark mode support
+- 📱 **Responsive**: Works on desktop, tablet, and mobile devices
 
 ## Prerequisites
 
@@ -85,6 +100,8 @@ GHI789JKL012,Promotion,2024-01-16
 
 ## Usage
 
+### Redeem Tab (Bulk Code Redemption)
+
 1. **Upload CSV**: Click the upload area and select your CSV file
 2. **Review Codes**: The app will display how many valid codes were found
 3. **Start Redemption**: Click "Start Redemption" to begin processing
@@ -96,6 +113,24 @@ GHI789JKL012,Promotion,2024-01-16
    - Error messages (if any)
 6. **Export Results**: Click "Export Results" to download a CSV report
 7. **Reset**: Click "Reset" to process another batch
+
+### Balance Tab
+
+1. **View Balance**: Automatically loads your current account balance
+2. **Refresh**: Click "Refresh" to update balance information
+3. **Currency Info**: See your balance displayed in the appropriate currency
+
+### Payout Tab
+
+1. **Select Destination**: Choose from available payout options (bank transfers, PayPal, etc.)
+2. **Enter Amount**: Specify the amount within the allowed min/max range
+3. **Add Recipient Details**:
+   - Click "+ Add Field" to add required information
+   - Common fields: `accountId`, `iban`, `bic`, `email`, `phone`, etc.
+   - Required fields vary by destination
+4. **Preview Fees**: See the fee breakdown (subtotal, fees, total) automatically
+5. **Send Payout**: Click "Send Payout" to execute the transfer
+6. **Confirmation**: Receive transaction ID and updated balance
 
 ## Deploying to Azure
 
@@ -225,13 +260,6 @@ Redeem a single code or multiple codes.
 }
 ```
 
-**Bulk Request:**
-```json
-{
-  "codes": ["ABC123DEF456", "GHI789JKL012"]
-}
-```
-
 **Response:**
 ```json
 {
@@ -241,6 +269,81 @@ Redeem a single code or multiple codes.
   "balance": 100.50,
   "currency": "EUR",
   "timestamp": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### `GET /api/balance`
+Get account balance.
+
+**Response:**
+```json
+{
+  "balance": 1250.50,
+  "currency": "EUR",
+  "email": "user@example.com"
+}
+```
+
+### `GET /api/products`
+Get available payout products.
+
+**Response:**
+```json
+[
+  {
+    "slug": "paypal",
+    "name": "PayPal",
+    "productCurrency": "USD",
+    "minPayoutAmountInProductCurrency": 10,
+    "maxPayoutAmountInProductCurrency": 5000
+  }
+]
+```
+
+### `POST /api/payout?action=calculate`
+Calculate payout fees.
+
+**Request:**
+```json
+{
+  "productSlug": "paypal",
+  "currency": "USD",
+  "amount": 100
+}
+```
+
+**Response:**
+```json
+{
+  "subtotal": 100,
+  "fees": 2.50,
+  "total": 102.50,
+  "currency": "USD"
+}
+```
+
+### `POST /api/payout`
+Execute a payout.
+
+**Request:**
+```json
+{
+  "productSlug": "paypal",
+  "amount": 100,
+  "currency": "USD",
+  "fields": {
+    "email": "recipient@example.com"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "trx": "TRX_123456",
+  "balance": 1147.50,
+  "currency": "EUR"
 }
 ```
 
@@ -293,16 +396,26 @@ Redeem a single code or multiple codes.
 ## Project Structure
 
 ```
-rewarble-bulk-redeem/
+rewarble-app/
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   └── redeem/
-│   │   │       └── route.ts       # API endpoint for redemption
-│   │   ├── page.tsx               # Main UI component
+│   │   │   ├── redeem/
+│   │   │   │   └── route.ts       # Code redemption endpoint
+│   │   │   ├── balance/
+│   │   │   │   └── route.ts       # Balance check endpoint
+│   │   │   ├── payout/
+│   │   │   │   └── route.ts       # Payout execution & fee calculation
+│   │   │   └── products/
+│   │   │       └── route.ts       # Payout products listing
+│   │   ├── page.tsx               # Main page with tab navigation
 │   │   └── layout.tsx             # Root layout
+│   ├── components/
+│   │   ├── RedeemTab.tsx          # Bulk code redemption UI
+│   │   ├── BalanceTab.tsx         # Balance display UI
+│   │   └── PayoutTab.tsx          # Payout form UI
 │   └── lib/
-│       ├── rewarble.ts            # Rewarble API client
+│       ├── rewarble.ts            # Rewarble API client library
 │       └── csv.ts                 # CSV parsing & export utilities
 ├── public/                        # Static assets
 ├── .env.local                     # Local environment variables (not committed)
@@ -325,7 +438,7 @@ rewarble-bulk-redeem/
 ## Rate Limits & Performance
 
 - The app processes codes sequentially with a 300ms delay between requests
-- Adjust the delay in `src/app/page.tsx` line 105 if needed:
+- Adjust the delay in `src/components/RedeemTab.tsx` if needed:
   ```typescript
   await new Promise((resolve) => setTimeout(resolve, 300)); // Change 300 to your desired delay in ms
   ```

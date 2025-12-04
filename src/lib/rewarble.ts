@@ -132,3 +132,98 @@ export function isAPIConfigured(): boolean {
 export function getMode(): "test" | "production" {
   return TEST_MODE ? "test" : "production";
 }
+
+// Balance types
+export interface BalanceResponse {
+  balance: number;
+  currency: string;
+  email?: string;
+}
+
+/**
+ * Get account balance
+ */
+export async function getBalance(): Promise<BalanceResponse> {
+  const qs = TEST_MODE ? "?test=true" : "";
+  return await rewarbleAPI<BalanceResponse>(`/balance${qs}`);
+}
+
+// Payout types
+export interface PayoutProduct {
+  slug: string;
+  name: string;
+  productCurrency: string;
+  minPayoutAmountInProductCurrency: number;
+  maxPayoutAmountInProductCurrency: number;
+  category?: string;
+  description?: string;
+}
+
+export interface PayoutRequest {
+  productSlug: string;
+  amount: number;
+  currency: string;
+  fields: Record<string, string>;
+}
+
+export interface PayoutResponse {
+  success: boolean;
+  trx?: string;
+  balance?: number;
+  currency?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface CalculatePriceResponse {
+  subtotal: number;
+  fees: number;
+  total: number;
+  currency: string;
+}
+
+/**
+ * Get available payout products
+ */
+export async function getPayoutProducts(): Promise<PayoutProduct[]> {
+  return await rewarbleAPI<PayoutProduct[]>("/payout");
+}
+
+/**
+ * Calculate price with fees for a payout
+ */
+export async function calculatePrice(
+  productSlug: string,
+  currency: string,
+  amount: number
+): Promise<CalculatePriceResponse> {
+  const params = new URLSearchParams({
+    slug: productSlug,
+    currency,
+    amount: String(amount),
+  });
+  return await rewarbleAPI<CalculatePriceResponse>(
+    `/calculate-price?${params.toString()}`
+  );
+}
+
+/**
+ * Execute a payout
+ */
+export async function executePayout(
+  request: PayoutRequest
+): Promise<PayoutResponse> {
+  const qs = TEST_MODE ? "?test=true" : "";
+  try {
+    const response = await rewarbleAPI<PayoutResponse>(`/payout${qs}`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+    return { ...response, success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
